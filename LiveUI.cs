@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -16,7 +16,7 @@ public class RecordingBadge:OverlayForm {
  long elapsed;int events;
  public RecordingBadge(){Size=new Size(440,155);var screen=Screen.PrimaryScreen.WorkingArea;Location=new Point(screen.Right-Width-16,screen.Bottom-Height-16);BackColor=Color.FromArgb(20,29,45);Opacity=.94;}
  public void SetProgress(long ms,int count){elapsed=ms;events=count;Invalidate();}
- protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);using(var title=new Font("Microsoft JhengHei UI",21,FontStyle.Bold))using(var small=new Font("Microsoft JhengHei UI",12))using(var stop=new Font("Microsoft JhengHei UI",RunBadge.StatusFontSize))using(var red=new SolidBrush(Color.FromArgb(255,70,70))){e.Graphics.DrawString("按鍵錄製中",title,red,16,14);e.Graphics.DrawString("已錄製 "+(elapsed/1000.0).ToString("0.0")+" 秒",small,Brushes.White,16,65);e.Graphics.DrawString("按 F6 停止",stop,red,16,103);}}
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);using(var title=new Font("Microsoft JhengHei UI",21,FontStyle.Bold))using(var small=new Font("Microsoft JhengHei UI",12))using(var stop=new Font("Microsoft JhengHei UI",RunBadge.StatusFontSize))using(var red=new SolidBrush(Color.FromArgb(255,70,70))){e.Graphics.DrawString("按鍵錄製中",title,red,16,14);e.Graphics.DrawString("已錄製 "+(elapsed/1000.0).ToString("0.0")+" 秒",small,Brushes.White,16,65);e.Graphics.DrawString("按 F12 停止",stop,red,16,103);}}
 }
 
 public static class CellEdits {

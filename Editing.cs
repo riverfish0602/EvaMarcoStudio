@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -9,13 +9,13 @@ public class KeyPicker:FlowLayoutPanel {
  public static bool AnyRecording{get;private set;} public bool Recording{get;private set;}
  public KeyPicker(){Width=680;AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;MaximumSize=new Size(680,0);WrapContents=true;Padding=new Padding(0,4,0,6);
   input=new CaptureBox(this){Width=260,Text="Space"};Controls.Add(input);Controls.Add(capture);
-  capture.Click+=(s,e)=>{if(Recording)StopCapture();else{Recording=true;AnyRecording=true;input.ReadOnly=true;capture.Text="捕捉中（Esc 取消）";input.Focus();}};
+  capture.Click+=(s,e)=>{if(Recording)StopCapture();else{Recording=true;AnyRecording=true;input.ReadOnly=true;capture.Text="捕捉中（點別處取消）";input.Focus();}};
   input.LostFocus+=(s,e)=>StopCapture();SetFlowBreak(capture,true);
  }
  public string Value{get{return input.Text.Trim();}set{StopCapture();input.Text=value??"Space";}}
  public void StopCapture(){if(!Recording)return;Recording=false;AnyRecording=false;input.ReadOnly=false;capture.Text="捕捉按鍵";}
- public static string FromKeyData(Keys data){Keys code=data&Keys.KeyCode;var parts=new List<string>();if((data&Keys.Control)!=0)parts.Add("Ctrl");if((data&Keys.Alt)!=0)parts.Add("Alt");if((data&Keys.Shift)!=0)parts.Add("Shift");string name=code>=Keys.D0&&code<=Keys.D9?((int)code-48).ToString():code.ToString();parts.Add(name);return string.Join("+",parts);}
- void CaptureData(Keys data){var code=data&Keys.KeyCode;if(code==Keys.Escape){StopCapture();return;}if(code==Keys.ControlKey||code==Keys.Menu||code==Keys.ShiftKey)return;string value=FromKeyData(data);try{MainForm.ParseKeys(value);Value=value;}catch{capture.Text="此鍵保留，請按其他鍵";}}
+ public static string FromKeyData(Keys data){Keys code=data&Keys.KeyCode;var parts=new List<string>();if((data&Keys.Control)!=0)parts.Add("Ctrl");if((data&Keys.Alt)!=0)parts.Add("Alt");if((data&Keys.Shift)!=0)parts.Add("Shift");string name=code>=Keys.D0&&code<=Keys.D9?((int)code-48).ToString():code.ToString();parts.Add(code==Keys.Escape?"Esc":name);return string.Join("+",parts);}
+ void CaptureData(Keys data){var code=data&Keys.KeyCode;if(code==Keys.ControlKey||code==Keys.Menu||code==Keys.ShiftKey)return;string value=FromKeyData(data);try{MainForm.ParseKeys(value);Value=value;}catch{capture.Text="此鍵保留，請按其他鍵";}}
  protected override void Dispose(bool disposing){if(disposing)StopCapture();base.Dispose(disposing);}
  class CaptureBox:TextBox {readonly KeyPicker picker;public CaptureBox(KeyPicker p){picker=p;}protected override void OnKeyDown(KeyEventArgs e){if(picker.Recording){picker.CaptureData(e.KeyData);e.Handled=true;e.SuppressKeyPress=true;return;}base.OnKeyDown(e);}protected override bool ProcessCmdKey(ref Message msg,Keys data){if(picker.Recording){picker.CaptureData(data);return true;}return base.ProcessCmdKey(ref msg,data);}}
 }

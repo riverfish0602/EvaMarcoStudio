@@ -43,7 +43,7 @@ public static class RecordedGesture {
   int previous=-1;var keys=new HashSet<int>();var buttons=new HashSet<string>();
   foreach(var e in s.RecordedInputs){if(e==null||e.At<previous||e.At<0||e.At>600000||Math.Abs((long)e.X)>100000||Math.Abs((long)e.Y)>100000)throw new Exception("錄製動作時間或座標無效。");previous=e.At;
    switch(e.Kind){
-    case "KeyDown":case "KeyUp":if(e.Code<8||e.Code>254||RecordingBuffer.Reserved(e.Code))throw new Exception("錄製按鍵無效。");if(e.Kind=="KeyDown")keys.Add(e.Code);else if(!keys.Remove(e.Code))throw new Exception("錄製按鍵缺少按下事件。");break;
+    case "KeyDown":case "KeyUp":if(e.Code<8||e.Code>254||RecordingBuffer.PlaybackReserved(e.Code))throw new Exception("錄製按鍵無效。");if(e.Kind=="KeyDown")keys.Add(e.Code);else if(!keys.Remove(e.Code))throw new Exception("錄製按鍵缺少按下事件。");break;
     case "MouseDown":case "MouseUp":if(!new[]{"左鍵","右鍵","中鍵"}.Contains(e.Button))throw new Exception("錄製滑鼠按鈕無效。");if(e.Kind=="MouseDown")buttons.Add(e.Button);else if(!buttons.Remove(e.Button))throw new Exception("錄製滑鼠缺少按下事件。");break;
     case "Move":break;case "Wheel":if(e.Delta==0||Math.Abs((long)e.Delta)>12000)throw new Exception("錄製滾輪資料無效。");break;
     default:throw new Exception("錄製動作資料無效。");
@@ -72,7 +72,8 @@ public class RecordingBuffer {
  readonly List<RecordedInput> events=new List<RecordedInput>();readonly HashSet<int> keys=new HashSet<int>();readonly HashSet<string> buttons=new HashSet<string>();
  Point position;long lastMove=-20;bool finished;List<Step> result;
  public const int MaxEvents=9700;public int Count{get{return events.Count;}}public bool Full{get{return Count>=MaxEvents;}}
- public static bool Reserved(int k){return k==(int)Keys.F5||k==(int)Keys.F6||k==(int)Keys.F9||k==(int)Keys.F10;}
+ public static bool PlaybackReserved(int k){return k==(int)Keys.F9||k==(int)Keys.F10;}
+ public static bool Reserved(int k){return k==(int)Keys.F11||k==(int)Keys.F12||PlaybackReserved(k);}
  void Add(RecordedInput e,long time){e.At=(int)Math.Max(events.Count==0?0:events[events.Count-1].At,Math.Min(600000,time));events.Add(e);}
  public void Key(int code,bool up,long time){if(finished||Full||Reserved(code)||code<8||code>254)return;if(up){if(!keys.Remove(code))return;}else keys.Add(code);Add(new RecordedInput{Kind=up?"KeyUp":"KeyDown",Code=code},time);}
  public void Mouse(string button,bool up,Point p,long time){if(finished||Full)return;position=p;if(up){if(!buttons.Remove(button))return;}else buttons.Add(button);Add(new RecordedInput{Kind=up?"MouseUp":"MouseDown",Button=button,X=p.X,Y=p.Y},time);}

@@ -52,13 +52,13 @@ public class SequenceForm:Form {
  internal bool PlanChanged(){return savedPlan!=Json.Write(Current());}
  public SequenceForm(Func<bool> ready,Func<SequenceItem,bool> edit=null){editTemplate=edit;
   Icon=AppIdentity.Icon;canRun=ready;Text="範本組合";Size=new Size(1240,760);MinimumSize=new Size(1180,640);StartPosition=FormStartPosition.CenterParent;Font=new Font("Microsoft JhengHei UI",10);
-  var layout=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=6,ColumnCount=1,Padding=new Padding(16)};Controls.Add(layout);
-  layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));for(int i=0;i<6;i++)layout.RowStyles.Add(new RowStyle(i==3?SizeType.Percent:SizeType.AutoSize,i==3?100:0));
+  var layout=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=7,ColumnCount=1,Padding=new Padding(16)};Controls.Add(layout);
+  layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));for(int i=0;i<7;i++)layout.RowStyles.Add(new RowStyle(i==3?SizeType.Percent:SizeType.AutoSize,i==3?100:0));
   var toolbar=Row();layout.Controls.Add(toolbar);Button(toolbar,"加入範本…",AddTemplates);Button(toolbar,"載入組合…",LoadPlan);Button(toolbar,"儲存組合…",SavePlan);UpdateEstimate();
   var batch=Row();batch.WrapContents=false;batch.BackColor=Color.FromArgb(238,238,238);batch.Padding=new Padding(10,8,10,8);AddField(batch,"範本循環次數",runs);AddField(batch,"循環後等待 (sec)",cycleGap);AddField(batch,"範本切換等待 (sec)",gap);layout.Controls.Add(batch);editing.Add(cycleGap);runs.ValueChanged+=(s,e)=>ApplyField(2);cycleGap.ValueChanged+=(s,e)=>ApplyField(4);gap.ValueChanged+=(s,e)=>ApplyField(5);
   layout.Controls.Add(new Label{AutoSize=true,Dock=DockStyle.Top,Padding=new Padding(0,8,0,12),Text="依序執行每列的循環次數，例如 A × 1000 → B × 1000 → C × 500。\nCtrl／Shift 多選；拖曳調整順序；雙擊欄位直接修改。上方數值會隨選取更新，變更後立即套用至所有所選範本。"});
   foreach(string name in new[]{"順序","範本","循環次數","動作數","循環後等待 (sec)","範本切換等待 (sec)"})grid.Columns.Add(name,name);grid.Columns[3].Visible=false;grid.Columns[0].FillWeight=35;grid.Columns[1].FillWeight=200;grid.RowTemplate.Height=38;grid.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.AutoSize;foreach(DataGridViewColumn c in grid.Columns){c.SortMode=DataGridViewColumnSortMode.NotSortable;c.MinimumWidth=70;}grid.Columns[4].MinimumWidth=175;grid.Columns[5].MinimumWidth=180;grid.Columns[5].DefaultCellStyle.Format="0.0##";grid.Columns[4].DefaultCellStyle.Format="0.0##";layout.Controls.Add(grid);SetupEditing();grid.ReorderRequested+=ReorderItems;grid.SelectionChanged+=(s,e)=>SyncFields();layout.Controls.Add(estimate);
-  var footer=Row();layout.Controls.Add(footer);AddField(footer,"循環次數（0＝持續）",outerRuns);AddField(footer,"循環後等待 (sec)",outerGap);outerRuns.ValueChanged+=(s,e)=>UpdateEstimate();outerGap.ValueChanged+=(s,e)=>UpdateEstimate();editing.Add(outerRuns);editing.Add(outerGap);Button(footer,"執行組合",async()=>await Run());var start=(Button)footer.Controls[footer.Controls.Count-1];start.Font=new Font(Font.FontFamily,14,FontStyle.Bold);start.BackColor=Color.LightGreen;start.UseVisualStyleBackColor=false;var stop=new Button{Text="停止 F10",AutoSize=true,Font=new Font(Font.FontFamily,14,FontStyle.Bold)};stop.Click+=(s,e)=>Stop();footer.Controls.Add(stop);editing.Add(grid);editing.Add(runs);editing.Add(gap);
+  var footer=Row();layout.Controls.Add(footer);AddField(footer,"循環次數（0＝持續）",outerRuns);AddField(footer,"循環後等待 (sec)",outerGap);outerRuns.ValueChanged+=(s,e)=>UpdateEstimate();outerGap.ValueChanged+=(s,e)=>UpdateEstimate();editing.Add(outerRuns);editing.Add(outerGap);Button(footer,"執行組合",async()=>await Run());var start=(Button)footer.Controls[footer.Controls.Count-1];start.Font=new Font(Font.FontFamily,14,FontStyle.Bold);start.BackColor=Color.LightGreen;start.UseVisualStyleBackColor=false;var stop=new Button{Text="停止 F10",AutoSize=true,Font=new Font(Font.FontFamily,14,FontStyle.Bold)};stop.Click+=(s,e)=>Stop();footer.Controls.Add(stop);layout.Controls.Add(status);editing.Add(grid);editing.Add(runs);editing.Add(gap);
   Shown+=(s,e)=>{MarkPlanSaved();WarnMissingSources();};FormClosing+=(s,e)=>{if(cancellation!=null){e.Cancel=true;Stop();status.Text="正在停止，完成後可關閉。";return;}if(grid.IsCurrentCellInEditMode&&!grid.EndEdit())e.Cancel=true;};
  }
  static FlowLayoutPanel Row(){return new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true,Padding=new Padding(0,4,0,4)};}
@@ -147,7 +147,45 @@ public class SequenceForm:Form {
  void SavePlan(){var plan=Current();SequencePlan.Validate(plan);using(var d=new SaveFileDialog{Filter="範本組合 (*.sequence.json)|*.sequence.json",FileName="我的範本組合.sequence.json"})if(d.ShowDialog(this)==DialogResult.OK){JsonFile.Write(d.FileName,plan);MarkPlanSaved();status.Text="組合已儲存（包含各範本內容）";}}
  void LoadPlan(){using(var d=new OpenFileDialog{Filter="範本組合 (*.sequence.json)|*.sequence.json|JSON (*.json)|*.json"})if(d.ShowDialog(this)==DialogResult.OK){string data=File.ReadAllText(d.FileName);var raw=Json.ReadLoose(data) as Dictionary<string,object>;if(raw==null||!raw.ContainsKey("Kind")||Convert.ToString(raw["Kind"])!="MacroSequence")throw new Exception("請選擇範本組合檔案。");var plan=Json.Read<SequencePlan>(data);SequencePlan.Validate(plan);if(PlanChanged()&&MessageBox.Show(this,"取代目前組合清單？未儲存的修改將遺失。","載入組合",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;SetOuterLoop(plan.OuterRuns,plan.OuterGap);defaultTransition=plan.TransitionDelay;grid.Rows.Clear();foreach(var item in plan.Items)AddItem(item);SyncFields();UpdateEstimate();MarkPlanSaved();status.Text="組合已載入";WarnMissingSources();}}
  public void Stop(){if(cancellation!=null)cancellation.Cancel();}
- async Task Run(){if(cancellation!=null)return;var previousState=WindowState;var owner=Owner;var ownerState=owner==null?FormWindowState.Normal:owner.WindowState;try{if(!canRun())throw new Exception("F10 停止熱鍵不可用，請關閉占用熱鍵的程式後重新啟動。");var plan=Current();SequencePlan.Validate(plan);if(plan.Items.Count==0)throw new Exception("請先加入範本。");cancellation=new CancellationTokenSource();foreach(var c in editing)c.Enabled=false;var token=cancellation.Token;WindowState=FormWindowState.Minimized;if(owner!=null)owner.WindowState=FormWindowState.Minimized;await CountdownOverlay.Run(token,s=>status.Text=s);using(var badge=new RunBadge()){badge.Show();await MacroRunner.RunSequence(plan,token,s=>status.Text=s,progress:(name,n)=>badge.SetProgress(name,n),upcoming:badge.SetUpcoming);}status.Text="全部範本執行完成";}catch(OperationCanceledException){status.Text="已停止整個組合";}catch(Exception ex){status.Text="執行中止";MessageBox.Show(this,ex.Message,"範本組合");}finally{if(cancellation!=null){cancellation.Dispose();cancellation=null;if(owner!=null)owner.WindowState=ownerState;WindowState=previousState;}foreach(var c in editing)c.Enabled=true;}}
+ async Task Run(){
+  if(cancellation!=null)return;
+  var previousState=WindowState;
+  var owner=Owner;
+  double ownerOpacity=owner==null?1:owner.Opacity;
+  try{
+   if(!canRun())throw new Exception("F10 停止熱鍵不可用，請關閉占用熱鍵的程式後重新啟動。");
+   var plan=Current();
+   SequencePlan.Validate(plan);
+   if(plan.Items.Count==0)throw new Exception("請先加入範本。");
+   cancellation=new CancellationTokenSource();
+   foreach(var control in editing)control.Enabled=false;
+   var token=cancellation.Token;
+   // Minimizing the owner hides the modal dialog and triggers FormClosing, canceling the run.
+   if(owner!=null)owner.Opacity=0;
+   WindowState=FormWindowState.Minimized;
+   await CountdownOverlay.Run(token,message=>status.Text=message);
+   using(var badge=new RunBadge()){
+    badge.Show();
+    await MacroRunner.RunSequence(plan,token,message=>status.Text=message,
+     progress:(name,n)=>badge.SetProgress(name,n),upcoming:badge.SetUpcoming);
+   }
+   status.Text="全部範本執行完成";
+  }catch(OperationCanceledException){
+   status.Text="已停止整個組合";
+  }catch(Exception ex){
+   status.Text="執行中止："+ex.Message;
+   WindowState=previousState;
+   MessageBox.Show(this,ex.Message,"範本組合");
+  }finally{
+   if(cancellation!=null){
+    cancellation.Dispose();
+    cancellation=null;
+    if(owner!=null&&!owner.IsDisposed)owner.Opacity=ownerOpacity;
+    WindowState=previousState;
+   }
+   foreach(var control in editing)control.Enabled=true;
+  }
+ }
 }
 
 public static class SequenceSession {
